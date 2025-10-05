@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Store Dashboard</title>
+    <style>
+        /* --- ग्लोबल स्टाइल्स --- */
+        :root { --primary-color: #000000; --secondary-color: #ffffff; --accent-color: #333333; --border-color: #e0e0e0; --success-color: #27ae60; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; background-color: #f4f4f4; color: var(--primary-color); }
+        .screen { display: none; }
+        .active { display: block; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; background-color: var(--secondary-color); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1, h2, h3 { text-align: center; }
+        input, textarea, select { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background-color: var(--primary-color); color: var(--secondary-color); border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; transition: background-color 0.3s; }
+        button:hover { background-color: var(--accent-color); }
+        .btn-danger { background-color: #e74c3c; } .btn-danger:hover { background-color: #c0392b; }
+        .btn-secondary { background-color: #7f8c8d; } .btn-secondary:hover { background-color: #606c6d; }
+        .btn-success { background-color: var(--success-color); } .btn-success:hover { background-color: #229954; }
+
+        /* --- एडमिन नेविगेशन --- */
+        .admin-nav { display: flex; justify-content: center; flex-wrap: wrap; background-color: var(--accent-color); padding: 10px 0; margin-bottom: 20px; }
+        .admin-nav button { background: none; border: none; color: var(--secondary-color); padding: 10px 15px; cursor: pointer; font-size: 16px; width: auto; }
+        .admin-nav button.active-nav { border-bottom: 2px solid var(--secondary-color); }
+        
+        /* --- डैशबोर्ड --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; text-align: center; }
+        .stat-card { background-color: #f9f9f9; padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); }
+        #storeLink { font-family: monospace; user-select: all; word-break: break-all; }
+
+        /* --- प्रोडक्ट फॉर्म में सुधार --- */
+        #imageInputs, #sizeInputs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; border: 1px solid #ccc; padding: 10px; border-radius: 4px; }
+        .image-input-item { display: flex; width: 100%; gap: 10px; }
+        .size-checkbox { display: flex; align-items: center; gap: 5px; }
+        .size-checkbox input { width: auto; margin-bottom: 0; }
+
+        /* --- ऑर्डर पेज (Admin) --- */
+        .order-item { border: 1px solid var(--border-color); border-radius: 5px; padding: 15px; margin-bottom: 15px; }
+        .order-item h4 { margin-top: 0; }
+        .order-status { padding: 5px 10px; border-radius: 15px; color: white; font-weight: bold; }
+        .status-pending { background-color: #f39c12; } .status-approved { background-color: var(--success-color); } .status-rejected { background-color: #e74c3c; }
+
+        /* --- स्टोरफ्रंट --- */
+        #storeFront { padding: 0; max-width: none; box-shadow: none; margin: 0; border-radius: 0; }
+        #announcementBar { text-align: center; padding: 10px; }
+        #storeHeader { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; background-color: var(--secondary-color); z-index: 10; }
+        #headerText { font-size: 24px; font-weight: bold; }
+        .header-icons { display: flex; align-items: center; gap: 20px; }
+        .header-icons .icon { font-size: 24px; cursor: pointer; position: relative; }
+        #cartCount { position: absolute; top: -8px; right: -12px; background-color: red; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; display: flex; justify-content: center; align-items: center; font-weight: bold; }
+
+        /* --- बैनर और प्रोडक्ट ग्रिड --- */
+        .banner-container { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+        .banner-container img { width: 100%; height: auto; object-fit: cover; flex-shrink: 0; scroll-snap-align: center; cursor: pointer; }
+        #productGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 20px; }
+        @media (min-width: 768px) { #productGrid { grid-template-columns: repeat(4, 1fr); } }
+        .product-card { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; text-align: center; cursor: pointer; }
+        .product-card img { width: 100%; height: 200px; object-fit: cover; }
+        .price .original-price { text-decoration: line-through; color: #888; }
+        .price .discount-price { font-weight: bold; font-size: 1.2em; }
+        .discount-badge { color: var(--success-color); font-weight: bold; }
+
+        /* --- प्रोडक्ट डिटेल पेज --- */
+        .image-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 8px; }
+        .image-slider img { width: 100%; height: 300px; object-fit: cover; flex-shrink: 0; scroll-snap-align: center; }
+        .sizes-display { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+        .size-tag { background-color: #eee; padding: 5px 15px; border-radius: 15px; font-size: 14px; cursor:pointer; border: 2px solid transparent; }
+        .size-tag.selected { border-color: var(--primary-color); background-color: var(--accent-color); color: var(--secondary-color); }
+        .available-mode { color: var(--success-color); font-weight: bold; font-size: 1.2em; border: 2px solid var(--success-color); padding: 15px; text-align: center; border-radius: 5px; }
+        .scanner-container { text-align: center; }
+        .scanner-container img { max-width: 300px; margin: 15px auto; display: block; }
+
+        /* --- फुटर और पॉलिसी मोडल --- */
+        #storeFooter a { cursor: pointer; text-decoration: underline; }
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 600px; border-radius: 8px; position: relative; }
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+
+        /* --- कार्ट और सर्च मोडल --- */
+        #searchOverlay { top: 65px; background-color: rgba(255,255,255,0.95); }
+        #searchInput { font-size: 24px; border: none; border-bottom: 2px solid black; background: transparent; } #searchInput:focus { outline: none; }
+        #cartModal .modal-content { width: 90%; max-width: 400px; margin: 10% auto 0 5%; }
+        @media (min-width: 600px) { #cartModal .modal-content { margin: 10% auto 0 auto; } }
+        .cart-item { display: flex; gap: 15px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .cart-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 4px; }
+        .cart-item-info { flex-grow: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- ======== एडमिन पैनल्स (Admin Panels) ======== -->
+    <div id="adminPanel">
+        <!-- स्क्रीन 1: स्टोर का नाम डालें -->
+        <div id="entryScreen" class="screen active"><div class="container"><h1>Welcome!</h1><p>Please enter your store name to begin.</p><form id="storeNameForm"><input type="text" id="storeNameInput" placeholder="Enter Your Store Name" required><button type="submit">Create Store</button></form></div></div>
+        
+        <!-- एडमिन का मुख्य इंटरफ़ेस -->
+        <div id="mainAdminInterface" class="screen">
+            <div class="admin-nav">
+                <button class="nav-btn active-nav" data-target="dashboardScreen">Dashboard</button>
+                <button class="nav-btn" data-target="addProductScreen">Add Product</button>
+                <button class="nav-btn" data-target="editProductScreen">Product List</button>
+                <button class="nav-btn" data-target="ordersScreen">Orders</button>
+                <button class="nav-btn" data-target="paymentGatewayScreen">Payment</button>
+                <button class="nav-btn" data-target="settingsScreen">Settings</button>
+            </div>
+
+            <!-- डैशबोर्ड -->
+            <div id="dashboardScreen" class="admin-screen active"><div class="container"><h2 id="dashboardTitle"></h2><div class="stats-grid"><div class="stat-card"><h3>Today's Sale</h3><p id="todaySale">₹0</p></div><div class="stat-card"><h3>Yesterday's Sale</h3><p id="yesterdaySale">₹0</p></div><div class="stat-card"><h3>Last 7 Days</h3><p id="sevenDaySale">₹0</p></div><div class="stat-card"><h3>Last 30 Days</h3><p id="thirtyDaySale">₹0</p></div></div><div class="store-link-container"><h3>Your Public Store Link</h3><p id="storeLink"></p><button id="copyLinkBtn">Copy Link</button></div></div></div>
+
+            <!-- प्रोडक्ट ऐड करें -->
+            <div id="addProductScreen" class="admin-screen" style="display:none;"><div class="container"><h2>Add New Product</h2><form id="addProductForm">
+                <input type="text" id="productTitle" placeholder="Product Title" required>
+                <label>Product Images (Add one or more URLs)</label><div id="imageInputs"><div class="image-input-item"><input type="url" class="productImage" placeholder="Image URL 1" required></div></div><button type="button" id="addImageBtn" class="btn-secondary">Add Another Image</button>
+                <br><br><label>Sizes Available</label><div id="sizeInputs"></div>
+                <input type="number" id="originalPrice" placeholder="Original Price" required>
+                <input type="number" id="discountPrice" placeholder="Discount Price" required>
+                <textarea id="productDescription" placeholder="Product Description" rows="4" required></textarea>
+                <label>Product Mode</label><select id="productMode"><option value="sale">Sale Mode (Buy Now button visible)</option><option value="available">Available Mode (Only shows "Available")</option></select>
+                <label>Payment Method</label><select id="paymentMethod"><option value="link">Online Payment (Link)</option><option value="scanner">Scanner Payment (QR Code)</option></select>
+                <div id="paymentLinkInput"><input type="url" id="paymentUrl" placeholder="Enter Payment URL"></div>
+                <div id="paymentScannerInput" style="display:none;"><input type="text" id="scannerImage" placeholder="Enter QR Image URL or Base64"></div>
+                <button type="submit">Save Product</button>
+            </form></div></div>
+
+            <!-- प्रोडक्ट एडिट करें -->
+            <div id="editProductScreen" class="admin-screen" style="display:none;"><div class="container"><h2>Edit Products</h2><div id="productList"></div></div></div>
+            
+            <!-- ऑर्डर पेज -->
+            <div id="ordersScreen" class="admin-screen" style="display:none;"><div class="container"><h2>Order Details</h2><div id="orderList"></div></div></div>
+
+            <!-- पेमेंट गेटवे -->
+            <div id="paymentGatewayScreen" class="admin-screen" style="display:none;"><div class="container"><h2>Activate Payment Gateway</h2><form id="paymentGatewayForm"><input type="text" id="apiKey" placeholder="Enter API Key"><input type="text" id="apiSecret" placeholder="Enter API Secret Key"><button type="submit">Activate</button></form></div></div>
+
+            <!-- सेटिंग्स -->
+            <div id="settingsScreen" class="admin-screen" style="display:none;"><div class="container"><h2>Store Settings</h2><form id="settingsForm">
+                <h3>Announcement Bar</h3><input type="text" id="announcementText" placeholder="e.g., Free shipping!"><input type="color" id="announcementColor" value="#000000"><select id="announcementAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select>
+                <h3>Header</h3><input type="text" id="headerTextSetting" placeholder="Your Store Name">
+                <h3>Banner Images</h3><div id="bannerInputs"><div class="image-input-item"><input type="url" class="bannerImage" placeholder="Banner Image URL 1"></div></div><button type="button" id="addBannerBtn" class="btn-secondary">Add Another Banner</button>
+                <h3>Footer</h3><input type="text" id="footerName" placeholder="Business Name"><textarea id="footerInfo" placeholder="Contact info" rows="3"></textarea>
+                <h4>Policies</h4><div id="policyContainer"></div><button type="button" id="addPolicyBtn">Add Policy</button>
+                <h4>Social Media</h4><div id="socialContainer"></div><button type="button" id="addSocialBtn">Add Social Media</button>
+                <br><br><button type="submit">Save Settings</button>
+            </form></div></div>
+        </div>
+    </div>
+
+    <!-- ======== ग्राहक की वेबसाइट (Customer-Facing Website) ======== -->
+    <div id="storeFront" class="screen">
+        <div id="announcementBar"></div>
+        <header id="storeHeader">
+            <div id="headerText"></div>
+            <div class="header-icons">
+                 <div class="icon" id="searchIcon">⚲</div>
+                 <div class="icon" id="cartIcon">👜<span id="cartCount" style="display:none;">0</span></div>
+                 <div class="icon" id="menuIcon">☰</div>
+            </div>
+        </header>
+        <div id="mobileMenu" style="display:none; padding:10px; background: #f1f1f1; position:absolute; right:0; z-index:9; border:1px solid #ccc;"><a href="#" class="nav-home">Home</a><br><a href="#" class="nav-all-products">All Products</a></div>
+        
+        <div class="banner-container" id="bannerContainer"></div>
+        
+        <main>
+            <div id="productGrid"></div>
+            <div id="productDetailView" style="display:none;"></div>
+            <div id="checkoutView" style="display:none;"></div>
+        </main>
+
+        <footer id="storeFooter"><div class="footer-content"><div class="footer-section" id="footerContactSection"></div><div class="footer-section" id="footerPolicySection"></div><div class="footer-section" id="footerSocialSection"></div></div></footer>
+    </div>
+
+    <!-- Modals -->
+    <div id="policyModal" class="modal"><div class="modal-content"><span class="close-btn" onclick="document.getElementById('policyModal').style.display='none'">&times;</span><h2 id="policyModalTitle"></h2><p id="policyModalDesc"></p></div></div>
+    <div id="searchOverlay" class="modal"><div class="modal-content" style="background:transparent; border:none; text-align:center;"><span class="close-btn" style="color:black; font-size:40px;" onclick="document.getElementById('searchOverlay').style.display='none'">&times;</span><input type="text" id="searchInput" placeholder="Search for products..."></div></div>
+    <div id="cartModal" class="modal"><div class="modal-content"><span class="close-btn" onclick="document.getElementById('cartModal').style.display='none'">&times;</span><h2>Your Cart</h2><div id="cartItemsContainer"></div><div id="cartTotal"></div><button id="checkoutFromCartBtn">Proceed to Checkout</button></div></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    let DB_NAME;
+    let storeData = { storeName: '', products: [], orders: [], cart: [], settings: { announcement: { text: '', color: '#000000', align: 'center' }, header: { text: '' }, banners: [], footer: { name: '', info: '', policies: [], socials: [] }, paymentGateway: { apiKey: '', apiSecret: '' } } };
+    const SIZES = ["NB", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+    function init() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const storeNameParam = urlParams.get('store');
+        if (storeNameParam) {
+            DB_NAME = `store_${storeNameParam}`;
+            const loadedData = JSON.parse(localStorage.getItem(DB_NAME));
+            if (loadedData) { storeData = loadedData; showScreen('storeFront'); renderStorefront(); updateCartIcon(); } else { alert('Store not found!'); window.location.search = ''; }
+        } else {
+            const savedStoreName = localStorage.getItem('currentStoreName');
+            if (savedStoreName) { DB_NAME = `store_${savedStoreName}`; loadData(); showScreen('mainAdminInterface'); showAdminScreen('dashboardScreen'); updateDashboard(); } else { showScreen('entryScreen'); }
+        }
+        addEventListeners();
+        populateSizes();
+    }
+
+    function saveData() { localStorage.setItem(DB_NAME, JSON.stringify(storeData)); }
+    function loadData() { const data = localStorage.getItem(DB_NAME); if (data) storeData = JSON.parse(data); }
+
+    function showScreen(screenId) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(screenId).classList.add('active'); }
+    function showAdminScreen(screenId) {
+        document.querySelectorAll('.admin-screen').forEach(s => s.style.display = 'none');
+        document.getElementById(screenId).style.display = 'block';
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active-nav', btn.dataset.target === screenId));
+        if (screenId === 'editProductScreen') renderProductList();
+        if (screenId === 'settingsScreen') loadSettingsToForm();
+        if (screenId === 'ordersScreen') renderOrdersScreen();
+    }
+
+    function addEventListeners() {
+        document.getElementById('storeNameForm').addEventListener('submit', handleStoreNameSubmit);
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showAdminScreen(btn.dataset.target)));
+        document.getElementById('addProductForm').addEventListener('submit', handleAddProduct);
+        document.getElementById('addImageBtn').addEventListener('click', () => addImageInput(false));
+        document.getElementById('addBannerBtn').addEventListener('click', () => addImageInput(true));
+        document.getElementById('settingsForm').addEventListener('submit', handleSaveSettings);
+        document.getElementById('addPolicyBtn').addEventListener('click', () => addPolicyInput());
+        document.getElementById('addSocialBtn').addEventListener('click', () => addSocialInput());
+        document.getElementById('copyLinkBtn').addEventListener('click', copyStoreLink);
+        document.getElementById('menuIcon').addEventListener('click', () => { document.getElementById('mobileMenu').style.display = document.getElementById('mobileMenu').style.display === 'none' ? 'block' : 'none'; });
+        document.getElementById('searchIcon').addEventListener('click', () => document.getElementById('searchOverlay').style.display = 'block');
+        document.getElementById('searchInput').addEventListener('keyup', handleSearch);
+        document.getElementById('cartIcon').addEventListener('click', renderCart);
+        document.getElementById('paymentMethod').addEventListener('change', e => {
+            document.getElementById('paymentLinkInput').style.display = (e.target.value === 'link') ? 'block' : 'none';
+            document.getElementById('paymentScannerInput').style.display = (e.target.value === 'scanner') ? 'block' : 'none';
+        });
+    }
+
+    function handleStoreNameSubmit(e) { e.preventDefault(); const storeName = document.getElementById('storeNameInput').value.trim().replace(/\s+/g, '-'); if (storeName) { DB_NAME = `store_${storeName}`; storeData.storeName = storeName; localStorage.setItem('currentStoreName', storeName); saveData(); showScreen('mainAdminInterface'); showAdminScreen('dashboardScreen'); updateDashboard(); } }
+    function updateDashboard() { document.getElementById('dashboardTitle').textContent = `${storeData.storeName} Dashboard`; document.getElementById('storeLink').textContent = `${window.location.href.split('?')[0]}?store=${storeData.storeName}`; }
+    function addImageInput(isBanner = false, value = '') {
+        const container = isBanner ? document.getElementById('bannerInputs') : document.getElementById('imageInputs');
+        const count = container.children.length + 1;
+        const div = document.createElement('div');
+        div.className = 'image-input-item';
+        div.innerHTML = `<input type="url" class="${isBanner ? 'bannerImage' : 'productImage'}" placeholder="${isBanner ? 'Banner' : 'Image'} URL ${count}" value="${value}">`;
+        container.appendChild(div);
+    }
+    function populateSizes() { const container = document.getElementById('sizeInputs'); container.innerHTML = SIZES.map(s => `<label class="size-checkbox"><input type="checkbox" name="sizes" value="${s}">${s}</label>`).join(''); }
+
+    function handleAddProduct(e) {
+        e.preventDefault();
+        storeData.products.push({ id: Date.now(), title: document.getElementById('productTitle').value, images: Array.from(document.querySelectorAll('.productImage')).map(i => i.value).filter(Boolean), sizes: Array.from(document.querySelectorAll('input[name="sizes"]:checked')).map(cb => cb.value), originalPrice: parseFloat(document.getElementById('originalPrice').value), discountPrice: parseFloat(document.getElementById('discountPrice').value), description: document.getElementById('productDescription').value, mode: document.getElementById('productMode').value, payment: { method: document.getElementById('paymentMethod').value, url: document.getElementById('paymentUrl').value, scanner: document.getElementById('scannerImage').value } });
+        saveData(); alert('Product saved!'); e.target.reset(); document.getElementById('imageInputs').innerHTML = '<div class="image-input-item"><input type="url" class="productImage" placeholder="Image URL 1" required></div>'; showAdminScreen('editProductScreen');
+    }
+    
+    function renderProductList() { const listContainer = document.getElementById('productList'); listContainer.innerHTML = storeData.products.length === 0 ? '<p>No products found.</p>' : ''; storeData.products.forEach(p => { const item = document.createElement('div'); item.className = 'product-list-item'; item.innerHTML = `<img src="${p.images[0]}" style="width:50px; height:50px; border-radius:4px; margin-right:15px;"><div style="flex-grow:1;"><strong>${p.title}</strong><br><span>Mode: ${p.mode}</span></div><div><button class="btn-danger" onclick="deleteProduct(${p.id})" style="width:auto; padding:8px 12px;">Delete</button></div>`; listContainer.appendChild(item); }); }
+    window.deleteProduct = (id) => { if (confirm('Delete this product?')) { storeData.products = storeData.products.filter(p => p.id !== id); saveData(); renderProductList(); } }
+    
+    function renderOrdersScreen() {
+        const container = document.getElementById('orderList'); container.innerHTML = storeData.orders.length === 0 ? '<p>No orders yet.</p>' : '';
+        [...storeData.orders].reverse().forEach(order => {
+            const product = storeData.products.find(p => p.id === order.productId);
+            const item = document.createElement('div'); item.className = 'order-item';
+            item.innerHTML = `<h4>Order #${order.id} - ${product ? product.title : 'Deleted Product'}</h4>
+                <p><strong>Customer:</strong> ${order.customer.name} (${order.customer.mobile})</p>
+                ${order.size ? `<p><strong>Size:</strong> ${order.size}</p>` : ''}
+                <p><strong>Address:</strong> ${order.customer.address1}, ${order.customer.zip}</p>
+                <p><strong>Amount:</strong> ₹${order.price} | <strong>UTR:</strong> ${order.utr}</p>
+                <p><strong>Status:</strong> <span class="order-status status-${order.status}">${order.status}</span></p>
+                ${order.status === 'pending' ? `<div style="display:flex; gap:10px;"><button class="btn-success" onclick="updateOrderStatus(${order.id}, 'approved')" style="width:auto;padding:10px;">Approve</button><button class="btn-danger" onclick="updateOrderStatus(${order.id}, 'rejected')" style="width:auto;padding:10px;">Reject</button></div>` : ''}`;
+            container.appendChild(item);
+        });
+    }
+
+    window.updateOrderStatus = (id, status) => { const order = storeData.orders.find(o => o.id === id); if(order){ order.status = status; saveData(); renderOrdersScreen(); } }
+    function handleSaveSettings(e) { e.preventDefault(); storeData.settings.announcement = { text: document.getElementById('announcementText').value, color: document.getElementById('announcementColor').value, align: document.getElementById('announcementAlign').value }; storeData.settings.header = { text: document.getElementById('headerTextSetting').value }; storeData.settings.banners = Array.from(document.querySelectorAll('.bannerImage')).map(i => i.value).filter(Boolean); storeData.settings.footer = { name: document.getElementById('footerName').value, info: document.getElementById('footerInfo').value, policies: [], socials: [] }; document.querySelectorAll('.policy-item').forEach(item => { const title = item.querySelector('input').value, desc = item.querySelector('textarea').value; if (title && desc) storeData.settings.footer.policies.push({ title, desc }); }); document.querySelectorAll('.social-item').forEach(item => { const name = item.querySelector('input[type="text"]').value, link = item.querySelector('input[type="url"]').value; if (name && link) storeData.settings.footer.socials.push({ name, link }); }); saveData(); alert('Settings saved!'); }
+    function loadSettingsToForm() { const { announcement, header, banners, footer } = storeData.settings; document.getElementById('announcementText').value = announcement.text; document.getElementById('announcementColor').value = announcement.color; document.getElementById('announcementAlign').value = announcement.align; document.getElementById('headerTextSetting').value = header.text; const bannerContainer = document.getElementById('bannerInputs'); bannerContainer.innerHTML = ''; (banners.length > 0 ? banners : ['']).forEach(b => addImageInput(true, b)); document.getElementById('footerName').value = footer.name; document.getElementById('footerInfo').value = footer.info; document.getElementById('policyContainer').innerHTML = ''; footer.policies.forEach(p => addPolicyInput(p.title, p.desc)); document.getElementById('socialContainer').innerHTML = ''; footer.socials.forEach(s => addSocialInput(s.name, s.link)); }
+    function addPolicyInput(t='', d='') { const div = document.createElement('div'); div.className = 'policy-item'; div.innerHTML = `<input type="text" placeholder="Policy Title" value="${t}"><textarea placeholder="Policy Description">${d}</textarea>`; document.getElementById('policyContainer').appendChild(div); }
+    function addSocialInput(n='', l='') { const div = document.createElement('div'); div.className = 'social-item'; div.innerHTML = `<input type="text" placeholder="Social Name" value="${n}"><input type="url" placeholder="Link" value="${l}">`; document.getElementById('socialContainer').appendChild(div); }
+    function copyStoreLink() { navigator.clipboard.writeText(document.getElementById('storeLink').textContent).then(() => alert('Link copied!')); }
+
+    function renderStorefront() {
+        const { announcement, header, banners, footer } = storeData.settings;
+        ['productDetailView', 'checkoutView'].forEach(id => document.getElementById(id).style.display = 'none'); document.getElementById('productGrid').style.display = 'grid';
+        const annBar = document.getElementById('announcementBar'); annBar.textContent = announcement.text; annBar.style.backgroundColor = announcement.color; annBar.style.color = 'white'; annBar.style.textAlign = announcement.align;
+        document.getElementById('headerText').textContent = header.text || storeData.storeName;
+        const bannerContainer = document.getElementById('bannerContainer'); bannerContainer.innerHTML = banners.map(url => `<img src="${url}" alt="Banner" onclick="document.getElementById('productGrid').scrollIntoView({behavior:'smooth'})">`).join('');
+        filterProducts('');
+        document.getElementById('footerContactSection').innerHTML = `<h4>${footer.name}</h4><p>${footer.info.replace(/\n/g, '<br>')}</p>`;
+        document.getElementById('footerPolicySection').innerHTML = `<h4>Policies</h4>${footer.policies.map((p, i) => `<a onclick="showPolicyDetail(${i})">${p.title}</a>`).join('')}`;
+        document.getElementById('footerSocialSection').innerHTML = `<h4>Follow Us</h4>${footer.socials.map(s => `<a href="${s.link}" target="_blank">${s.name}</a>`).join('')}`;
+    }
+
+    function filterProducts(searchTerm) {
+        const grid = document.getElementById('productGrid'); grid.innerHTML = '';
+        const filtered = storeData.products.filter(p => p.title.toLowerCase().includes(searchTerm.toLowerCase()));
+        filtered.forEach(p => {
+            const card = document.createElement('div'); card.className = 'product-card'; card.onclick = () => showProductDetail(p.id);
+            const discountPercent = Math.round(((p.originalPrice - p.discountPrice) / p.originalPrice) * 100);
+            card.innerHTML = `<img src="${p.images[0]}" alt="${p.title}"><div class="product-card-info" style="padding:15px;"><h4>${p.title}</h4><div class="price"><span class="original-price">₹${p.originalPrice}</span><span class="discount-price">₹${p.discountPrice}</span></div>${discountPercent > 0 ? `<span class="discount-badge">${discountPercent}% OFF</span>` : ''}</div>`;
+            grid.appendChild(card);
+        });
+    }
+    
+    function showProductDetail(id) {
+        const product = storeData.products.find(p => p.id === id); if (!product) return;
+        document.getElementById('productGrid').style.display = 'none';
+        const detailView = document.getElementById('productDetailView');
+        detailView.style.display = 'block'; detailView.innerHTML = `
+            <div class="container"><div class="product-detail-layout">
+                <div class="product-detail-image"><div class="image-slider">${product.images.map(img => `<img src="${img}">`).join('')}</div></div>
+                <div class="product-detail-info" id="detailInfo">
+                    <h2>${product.title}</h2>
+                    <div class="price"><span class="original-price">₹${product.originalPrice}</span><span class="discount-price" style="font-size:1.5em">₹${product.discountPrice}</span></div>
+                    ${product.sizes.length > 0 ? `<h4>Available Sizes</h4><div class="sizes-display">${product.sizes.map(s => `<span class="size-tag" onclick="selectSize(this, '${s}')">${s}</span>`).join('')}</div>` : ''}
+                    <p>${product.description}</p>
+                    ${product.mode === 'sale' ? `<div id="productDetailButtons" style="display:flex;gap:10px;"><button id="buyNowBtn">Buy Now</button><button id="addToCartBtn" class="btn-secondary">Add to Cart</button></div>` : `<div class="available-mode">Available In Store</div>`}
+                </div></div></div>`;
+        if (product.mode === 'sale') {
+            document.getElementById('buyNowBtn').onclick = () => startCheckout(product);
+            document.getElementById('addToCartBtn').onclick = () => { addToCart(product.id); alert('Added to cart!'); };
+        }
+        window.scrollTo(0, 0);
+    }
+    
+    window.selectSize = (el, size) => {
+        document.querySelectorAll('.size-tag').forEach(tag => tag.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('detailInfo').dataset.selectedSize = size;
+    };
+    
+    window.showPolicyDetail = (index) => { const policy = storeData.settings.footer.policies[index]; if (policy) { document.getElementById('policyModalTitle').textContent = policy.title; document.getElementById('policyModalDesc').textContent = policy.desc; document.getElementById('policyModal').style.display = 'block'; } };
+    function handleSearch(e) { filterProducts(e.target.value); }
+
+    function addToCart(productId) { storeData.cart.push({ cartItemId: Date.now(), productId: productId }); saveData(); updateCartIcon(); }
+    function removeFromCart(cartItemId) { storeData.cart = storeData.cart.filter(item => item.cartItemId !== cartItemId); saveData(); renderCart(); updateCartIcon(); }
+    function updateCartIcon() { const count = storeData.cart.length; const countEl = document.getElementById('cartCount'); countEl.textContent = count; countEl.style.display = count > 0 ? 'flex' : 'none'; }
+    function renderCart() { const container = document.getElementById('cartItemsContainer'); const modal = document.getElementById('cartModal'); container.innerHTML = ''; if (storeData.cart.length === 0) { container.innerHTML = '<p>Your cart is empty.</p>'; document.getElementById('cartTotal').innerHTML = ''; document.getElementById('checkoutFromCartBtn').style.display = 'none'; } else { let total = 0; storeData.cart.forEach(item => { const product = storeData.products.find(p => p.id === item.productId); if (product) { total += product.discountPrice; const div = document.createElement('div'); div.className = 'cart-item'; div.innerHTML = `<img src="${product.images[0]}"><div class="cart-item-info"><strong>${product.title}</strong><p>₹${product.discountPrice}</p></div><button onclick="removeFromCart(${item.cartItemId})">&times;</button>`; container.appendChild(div); } }); document.getElementById('cartTotal').innerHTML = `<h4>Total: ₹${total}</h4>`; document.getElementById('checkoutFromCartBtn').style.display = 'block'; } modal.style.display = 'block'; }
+    
+    function startCheckout(product) {
+        let selectedSize = document.getElementById('detailInfo')?.dataset.selectedSize || null;
+        if (product.sizes.length > 0 && !selectedSize) { alert('Please select a size!'); return; }
+        
+        document.getElementById('productDetailView').style.display = 'none';
+        const checkoutView = document.getElementById('checkoutView');
+        checkoutView.style.display = 'block';
+        checkoutView.innerHTML = `<div class="container"><h3>Shipping Information</h3><form id="addressForm"><input id="custName" type="text" placeholder="Full Name" required><input id="custMobile" type="tel" placeholder="Mobile" required><input id="custZip" type="text" placeholder="ZIP Code" required><input id="custAddr1" type="text" placeholder="Address 1" required><input id="custAddr2" type="text" placeholder="Address 2"><button type="submit">Continue</button></form></div>`;
+        document.getElementById('addressForm').addEventListener('submit', (e) => { e.preventDefault(); handlePayment(product, selectedSize); });
+    }
+
+    function handlePayment(product, selectedSize) {
+        const customer = { name: document.getElementById('custName').value, mobile: document.getElementById('custMobile').value, zip: document.getElementById('custZip').value, address1: document.getElementById('custAddr1').value, address2: document.getElementById('custAddr2').value };
+        const checkoutView = document.getElementById('checkoutView');
+
+        if (product.payment.method === 'scanner') {
+            checkoutView.innerHTML = `
+                <div class="container scanner-container">
+                    <h3>Scan to Pay ₹${product.discountPrice}</h3>
+                    <p>Take a screenshot, pay, and then continue.</p>
+                    <img src="${product.payment.scanner}" alt="QR Code">
+                    <button id="continueAfterPaymentBtn" style="display:none;">Continue</button>
+                    <p id="countdownMessage">You can continue in 5 seconds...</p>
+                </div>`;
+            setTimeout(() => {
+                document.getElementById('continueAfterPaymentBtn').style.display = 'block';
+                document.getElementById('countdownMessage').style.display = 'none';
+            }, 5000); // 5 seconds for demo (was 25)
+            document.getElementById('continueAfterPaymentBtn').onclick = () => showUtrInput(product, customer, selectedSize);
+        } else {
+            // For link payment, we go straight to UTR as we can't confirm payment
+            showUtrInput(product, customer, selectedSize);
+        }
+    }
+
+    function showUtrInput(product, customer, selectedSize) {
+        const checkoutView = document.getElementById('checkoutView');
+        checkoutView.innerHTML = `<div class="container"><h3>Confirm Your Payment</h3>
+            <p>If you paid via link, enter any 12 digits. If you used the scanner, enter the real UTR.</p>
+            <form id="utrForm"><label>Enter 12-digit UTR number:</label><input type="text" id="utrInput" required minlength="12" maxlength="12"><button type="submit">Confirm Order</button></form></div>`;
+        document.getElementById('utrForm').addEventListener('submit', e => {
+            e.preventDefault();
+            storeData.orders.push({ id: Date.now(), productId: product.id, price: product.discountPrice, utr: document.getElementById('utrInput').value, customer: customer, status: 'pending', date: new Date().toISOString(), size: selectedSize });
+            saveData();
+            checkoutView.innerHTML = `<div class="container" style="text-align:center;"><h2>✅ Your order is successful!</h2></div>`;
+        });
+    }
+
+    init();
+});
+</script>
+
+</body>
+</html>
